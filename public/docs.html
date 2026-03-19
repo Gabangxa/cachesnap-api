@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CacheSnap API Reference</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #00D4AA;
+    --accent-dim: rgba(0,212,170,0.12);
+    --danger: #f85149;
+    --warn: #d29922;
+    --success: #3fb950;
+    --radius: 8px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Consolas', 'Menlo', monospace;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.7; }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .logo { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+  .logo span { color: var(--text); }
+  nav a { margin-left: 1.5rem; color: var(--muted); font-size: 0.9rem; }
+
+  .layout { display: flex; max-width: 1100px; margin: 0 auto; }
+
+  aside {
+    width: 220px;
+    flex-shrink: 0;
+    padding: 2rem 1rem;
+    position: sticky;
+    top: 57px;
+    height: calc(100vh - 57px);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+
+  aside h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.75rem; }
+  aside ul { list-style: none; margin-bottom: 1.5rem; }
+  aside ul li a { display: block; padding: 0.3rem 0; font-size: 0.875rem; color: var(--muted); }
+  aside ul li a:hover { color: var(--text); }
+
+  main { flex: 1; padding: 2.5rem 2.5rem 4rem; max-width: 840px; }
+
+  h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2.5rem; }
+
+  h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 1rem; border-top: 1px solid var(--border); padding-top: 2rem; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+
+  .endpoint-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 2.5rem;
+    overflow: hidden;
+  }
+
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .method {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .method-post { background: rgba(88,166,255,0.15); color: #58a6ff; }
+  .method-get { background: rgba(63,185,80,0.15); color: var(--success); }
+  .method-delete { background: rgba(248,81,73,0.15); color: var(--danger); }
+
+  .path { font-family: var(--mono); font-size: 0.95rem; }
+  .desc { color: var(--muted); font-size: 0.875rem; margin-left: auto; }
+
+  .endpoint-body { padding: 1.25rem; }
+  .endpoint-body p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
+
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 1rem;
+  }
+
+  code { font-family: var(--mono); font-size: 0.85em; background: var(--surface); padding: 0.1em 0.4em; border-radius: 4px; color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-bottom: 1rem; }
+  th { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .status-code { font-family: var(--mono); font-weight: 700; }
+  .s400 { color: var(--warn); }
+  .s401 { color: var(--danger); }
+  .s500 { color: var(--danger); }
+
+  .note {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+  .note strong { color: var(--accent); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 700px) {
+    .layout { flex-direction: column; }
+    aside { display: none; }
+    main { padding: 1.5rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Cache<span>Snap</span> <span style="color:var(--muted);font-weight:400;font-size:.85rem">API Reference</span></div>
+  <nav>
+    <a href="/">Home</a>
+    <a href="#playground" onclick="window.location='/#playground'">Playground</a>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside>
+    <h3>Getting Started</h3>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#auth">Authentication</a></li>
+      <li><a href="#errors">Error Codes</a></li>
+    </ul>
+    <h3>Endpoints</h3>
+    <ul>
+      <li><a href="#post-scrape">POST /scrape</a></li>
+      <li><a href="#get-cache-status">GET /cache/status</a></li>
+      <li><a href="#delete-cache">DELETE /cache</a></li>
+      <li><a href="#get-usage">GET /usage</a></li>
+      <li><a href="#get-health">GET /health</a></li>
+    </ul>
+  </aside>
+
+  <main>
+    <h1>CacheSnap API Reference</h1>
+    <p class="subtitle">v1.0.0 — Cache-first web scraping. Pay only for fresh fetches.</p>
+
+    <div class="note">
+      <strong>Demo Mode:</strong> Use <code>X-API-Key: demo-key</code> for all requests. Any non-empty key value is accepted in this preview. Usage counters reset on server restart.
+    </div>
+
+    <!-- Overview -->
+    <h2 id="overview">Overview</h2>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem;">
+      CacheSnap proxies HTTP(S) scrape requests and caches responses in an LRU store. When you request a URL that is already cached and within its TTL, you receive the stored HTML instantly with <code>credits_used: 0</code>. Only genuine cache misses consume a credit.
+    </p>
+    <p style="color:var(--muted);font-size:.9rem;">Base URL: <code>https://your-replit-url</code></p>
+
+    <!-- Auth -->
+    <h2 id="auth">Authentication</h2>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:.75rem;">
+      Pass your API key in the <code>X-API-Key</code> header on all protected endpoints. Missing or empty key returns <code>401</code>.
+    </p>
+    <pre>X-API-Key: demo-key</pre>
+
+    <!-- Errors -->
+    <h2 id="errors">Error Codes</h2>
+    <table>
+      <thead>
+        <tr><th>HTTP Status</th><th>Error</th><th>Cause</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="status-code s400">400</td><td>url is required</td><td>POST /scrape body missing <code>url</code></td></tr>
+        <tr><td class="status-code s400">400</td><td>Invalid URL</td><td>URL is not a valid http/https address</td></tr>
+        <tr><td class="status-code s400">400</td><td>url query parameter is required</td><td>GET /cache/status or DELETE /cache missing <code>url</code></td></tr>
+        <tr><td class="status-code s401">401</td><td>Missing X-API-Key header</td><td>No API key provided</td></tr>
+        <tr><td class="status-code s500">500</td><td>Fetch timed out</td><td>Target URL did not respond within 10 seconds</td></tr>
+        <tr><td class="status-code s500">500</td><td>Fetch failed</td><td>Network error fetching target URL</td></tr>
+      </tbody>
+    </table>
+
+    <!-- POST /scrape -->
+    <h2 id="post-scrape">POST /scrape</h2>
+    <div class="endpoint-block">
+      <div class="endpoint-header">
+        <span class="method method-post">POST</span>
+        <span class="path">/scrape</span>
+        <span class="desc">Scrape a URL, cache-first</span>
+      </div>
+      <div class="endpoint-body">
+        <p>Fetches the HTML of a URL. Returns cached HTML if within TTL (free). Performs a live fetch on cache miss (costs 1 credit).</p>
+
+        <h3>Request Body</h3>
+        <pre>{
+  "url": "https://example.com",   // required
+  "ttl_seconds": 3600             // optional, default 3600
+}</pre>
+
+        <h3>Response</h3>
+        <pre>{
+  "url": "https://example.com",
+  "html": "&lt;html&gt;...&lt;/html&gt;",
+  "cached": false,
+  "fetched_at": "2026-03-19T14:30:00.000Z",
+  "ttl_remaining_sec": 3600,
+  "credits_used": 1,
+  "cache_key": "a948904f2f0f479b8f9564fa6b3b..."
+}</pre>
+
+        <p><code>cached: true</code> → cache hit, <code>credits_used: 0</code>.<br>
+           <code>cached: false</code> → fresh fetch, <code>credits_used: 1</code>.</p>
+
+        <h3>curl Example</h3>
+        <pre>curl -X POST https://your-replit-url/scrape \
+  -H "X-API-Key: demo-key" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com", "ttl_seconds": 3600}'</pre>
+      </div>
+    </div>
+
+    <!-- GET /cache/status -->
+    <h2 id="get-cache-status">GET /cache/status</h2>
+    <div class="endpoint-block">
+      <div class="endpoint-header">
+        <span class="method method-get">GET</span>
+        <span class="path">/cache/status?url=&lt;url&gt;</span>
+        <span class="desc">Check if a URL is cached</span>
+      </div>
+      <div class="endpoint-body">
+        <h3>Query Parameters</h3>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+          <tbody><tr><td><code>url</code></td><td>string</td><td>Yes</td><td>The URL to check</td></tr></tbody>
+        </table>
+
+        <h3>Response</h3>
+        <pre>{
+  "url": "https://example.com",
+  "cached": true,
+  "ttl_remaining_sec": 2847,
+  "fetched_at": "2026-03-19T14:30:00.000Z"
+}</pre>
+
+        <h3>curl Example</h3>
+        <pre>curl "https://your-replit-url/cache/status?url=https://example.com" \
+  -H "X-API-Key: demo-key"</pre>
+      </div>
+    </div>
+
+    <!-- DELETE /cache -->
+    <h2 id="delete-cache">DELETE /cache</h2>
+    <div class="endpoint-block">
+      <div class="endpoint-header">
+        <span class="method method-delete">DELETE</span>
+        <span class="path">/cache?url=&lt;url&gt;</span>
+        <span class="desc">Invalidate a cache entry</span>
+      </div>
+      <div class="endpoint-body">
+        <h3>Query Parameters</h3>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+          <tbody><tr><td><code>url</code></td><td>string</td><td>Yes</td><td>The URL to invalidate</td></tr></tbody>
+        </table>
+
+        <h3>Response</h3>
+        <pre>{"message": "Cache invalidated", "url": "https://example.com"}</pre>
+
+        <h3>curl Example</h3>
+        <pre>curl -X DELETE \
+  "https://your-replit-url/cache?url=https://example.com" \
+  -H "X-API-Key: demo-key"</pre>
+      </div>
+    </div>
+
+    <!-- GET /usage -->
+    <h2 id="get-usage">GET /usage</h2>
+    <div class="endpoint-block">
+      <div class="endpoint-header">
+        <span class="method method-get">GET</span>
+        <span class="path">/usage</span>
+        <span class="desc">Current period usage stats</span>
+      </div>
+      <div class="endpoint-body">
+        <p>Returns credit consumption statistics for the current API key. Counters are in-memory and reset on server restart in demo mode.</p>
+
+        <h3>Response</h3>
+        <pre>{
+  "period": "2026-03",
+  "fresh_scrapes": 47,
+  "cache_hits": 312,
+  "credits_used": 47,
+  "credits_remaining": 953,
+  "plan": "Free",
+  "plan_limit": 1000
+}</pre>
+
+        <h3>curl Example</h3>
+        <pre>curl https://your-replit-url/usage \
+  -H "X-API-Key: demo-key"</pre>
+      </div>
+    </div>
+
+    <!-- GET /health -->
+    <h2 id="get-health">GET /health</h2>
+    <div class="endpoint-block">
+      <div class="endpoint-header">
+        <span class="method method-get">GET</span>
+        <span class="path">/health</span>
+        <span class="desc">Health check (no auth required)</span>
+      </div>
+      <div class="endpoint-body">
+        <h3>Response</h3>
+        <pre>{"status": "ok", "version": "1.0.0", "uptime_seconds": 4823}</pre>
+
+        <h3>curl Example</h3>
+        <pre>curl https://your-replit-url/health</pre>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  CacheSnap API v1.0.0 &mdash; <a href="/">Home</a> &mdash; <a href="/openapi.json">openapi.json</a>
+</footer>
+</body>
+</html>

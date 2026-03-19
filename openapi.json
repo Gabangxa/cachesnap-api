@@ -1,0 +1,210 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CacheSnap API",
+    "version": "1.0.0",
+    "description": "Cache-first web scraping API. Pay only for fresh scrapes (cache misses). Repeat requests within the TTL window are always free."
+  },
+  "servers": [{ "url": "/" }],
+  "security": [{ "ApiKeyAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "schemas": {
+      "ScrapeRequest": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://example.com"
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "default": 3600,
+            "description": "How long (in seconds) to keep the scraped HTML in cache.",
+            "example": 3600
+          }
+        }
+      },
+      "ScrapeResponse": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "html": { "type": "string" },
+          "cached": { "type": "boolean" },
+          "fetched_at": { "type": "string", "format": "date-time" },
+          "ttl_remaining_sec": { "type": "integer" },
+          "credits_used": { "type": "integer", "enum": [0, 1] },
+          "cache_key": { "type": "string" }
+        }
+      },
+      "CacheStatus": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "cached": { "type": "boolean" },
+          "ttl_remaining_sec": { "type": "integer" },
+          "fetched_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "UsageStats": {
+        "type": "object",
+        "properties": {
+          "period": { "type": "string", "example": "2026-03" },
+          "fresh_scrapes": { "type": "integer" },
+          "cache_hits": { "type": "integer" },
+          "credits_used": { "type": "integer" },
+          "credits_remaining": { "type": "integer" },
+          "plan": { "type": "string" },
+          "plan_limit": { "type": "integer" }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "version": { "type": "string", "example": "1.0.0" },
+          "uptime_seconds": { "type": "integer" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scrape": {
+      "post": {
+        "operationId": "scrapeUrl",
+        "summary": "Scrape a URL (cache-first)",
+        "description": "Fetches the HTML of a URL. Returns cached HTML if within TTL (credits_used=0). Performs a fresh fetch on cache miss (credits_used=1).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ScrapeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scraped (or cached) HTML",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ScrapeResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or invalid URL",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "Unauthorized — missing API key",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Fetch failed or timed out",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/cache/status": {
+      "get": {
+        "operationId": "getCacheStatus",
+        "summary": "Check cache status for a URL",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cache status",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CacheStatus" }
+              }
+            }
+          },
+          "400": { "description": "Missing url parameter" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/cache": {
+      "delete": {
+        "operationId": "invalidateCache",
+        "summary": "Invalidate cache entry for a URL",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uri" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cache entry invalidated",
+            "content": {
+              "application/json": {
+                "example": { "message": "Cache invalidated", "url": "https://example.com" }
+              }
+            }
+          },
+          "400": { "description": "Missing url parameter" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "operationId": "getUsage",
+        "summary": "Get usage statistics for the current API key",
+        "responses": {
+          "200": {
+            "description": "Usage statistics",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UsageStats" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    }
+  }
+}
